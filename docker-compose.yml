@@ -1,0 +1,41 @@
+services:
+  backend:
+    build: .
+    container_name: english-school-backend
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    depends_on:
+      - db
+  
+  db:
+    image: postgres:15-alpine
+    container_name: english-school-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: scheduler
+      POSTGRES_USER: scheduler
+      POSTGRES_PASSWORD: scheduler
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  frontend:
+    image: python:3.11-slim
+    container_name: english-school-frontend
+    working_dir: /app/frontend
+    command: [ "python", "-m", "http.server", "8080" ]
+    volumes:
+      - ./frontend:/app/frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+

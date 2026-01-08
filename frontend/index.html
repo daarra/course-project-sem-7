@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расписание онлайн-школы | English School</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+<div class="container">
+    <!-- AUTH MODAL -->
+    <div id="auth-modal">
+      <div class="auth-modal-content">
+        <form id="login-form" class="auth-form">
+            <h2>Вход</h2>
+            <input name="email" placeholder="E-mail" required type="email" autocomplete="email"/>
+            <input name="password" placeholder="Пароль" required type="password" autocomplete="current-password"/>
+            <div id="login-error" class="auth-error" style="display:none;"></div>
+            <button class="btn btn-primary" type="submit">Войти</button>
+            <div class="auth-switch">Нет аккаунта? <a href="#" id="show-register">Зарегистрироваться</a></div>
+        </form>
+        <form id="register-form" class="auth-form" style="display:none;">
+            <h2>Регистрация</h2>
+            <input name="username" placeholder="Имя пользователя" required autocomplete="username"/>
+            <input name="email" placeholder="E-mail" required type="email" autocomplete="email"/>
+            <input name="password" placeholder="Пароль" required type="password" autocomplete="new-password"/>
+            <select name="role" required>
+                <option value="student">Ученик</option>
+                <option value="teacher">Преподаватель</option>
+                <option value="admin">Администратор</option>
+            </select>
+            <div id="register-error" class="auth-error" style="display:none;"></div>
+            <button class="btn btn-primary" type="submit">Создать аккаунт</button>
+            <div class="auth-switch">Есть аккаунт? <a href="#" id="show-login">Войти</a></div>
+        </form>
+      </div>
+    </div>
+
+    <header style="position: relative;">
+        <h1>english.school</h1>
+        <p>система управления занятиями</p>
+        <button id="logout-btn" class="btn btn-secondary" onclick="logout()" style="position: absolute; top: 20px; right: 20px; display:none;">Выйти</button>
+    </header>
+    <nav class="tabs">
+        <button class="tab-btn active" onclick="showTab('lessons')" id="tab-btn-lessons"> Занятия </button>
+        <button class="tab-btn" onclick="showTab('users')" id="tab-btn-users" style="display:none;"> Пользователи </button>
+        <button class="tab-btn" onclick="showTab('payments')" id="tab-btn-payments" style="display:none;"> Оплаты </button>
+    </nav>
+    <!-- Занятия (Расписание) -->
+    <div id="lessons-tab" class="tab-content active">
+        <div class="section-header">
+            <h2>📆 Расписание</h2>
+            <button class="btn btn-primary" onclick="showCreateLessonForm()" id="btn-add-lesson" style="display:none;">➕ Новое занятие</button>
+        </div>
+        <div id="create-lesson-form" class="form-container">
+            <h3>✨ Новое занятие</h3>
+            <form id="create-lesson-form-element">
+                <div class="form-group">
+                    <label for="lesson-student-search">Ученик</label>
+                    <div class="autocomplete-wrapper">
+                        <input type="text" id="lesson-student-search" placeholder="Начните вводить имя ученика..." autocomplete="off" required>
+                        <input type="hidden" id="lesson-student-id">
+                        <div id="lesson-student-autocomplete" class="autocomplete-dropdown" style="display: none;"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="lesson-datetime">Дата и время</label>
+                    <input type="datetime-local" id="lesson-datetime" required>
+                </div>
+                <div class="form-group">
+                    <label for="lesson-duration">Длительность (минут)</label>
+                    <input type="number" id="lesson-duration" value="60" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="lesson-topic">Тема занятия (необязательно)</label>
+                    <input type="text" id="lesson-topic" placeholder="Например: Past Simple, Speaking Practice">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">✅ Создать</button>
+                    <button type="button" class="btn btn-secondary" onclick="hideCreateLessonForm()">Отмена</button>
+                </div>
+            </form>
+        </div>
+        <div id="edit-lesson-form" class="form-container" style="display:none;">
+            <h3>✏️ Редактирование занятия</h3>
+            <form onsubmit="updateLesson(event)">
+                <input type="hidden" id="edit-lesson-id">
+                <div class="form-group">
+                    <label for="edit-lesson-datetime">Дата и время</label>
+                    <input type="datetime-local" id="edit-lesson-datetime" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit-lesson-duration">Длительность (минут)</label>
+                    <input type="number" id="edit-lesson-duration" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit-lesson-topic">Тема занятия</label>
+                    <input type="text" id="edit-lesson-topic" placeholder="Тема занятия">
+                </div>
+                <div class="form-group">
+                    <label for="edit-lesson-status">Статус</label>
+                    <select id="edit-lesson-status" required>
+                        <option value="запланировано">Запланировано</option>
+                        <option value="проведено">Проведено</option>
+                        <option value="отменено">Отменено</option>
+                        <option value="перенесено">Перенесено</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">💾 Сохранить</button>
+                    <button type="button" class="btn btn-secondary" onclick="hideEditLessonForm()">Отмена</button>
+                </div>
+            </form>
+        </div>
+        <div class="filters" id="filters-container">
+            <input type="text" id="filter-teacher-search" placeholder="🔍 Поиск преподавателя..." onkeyup="loadLessons()" style="display:none;">
+            <input type="text" id="filter-student-search" placeholder="🔍 Поиск ученика..." onkeyup="loadLessons()" style="display:none;">
+            <select id="filter-status" onchange="loadLessons()">
+                <option value="">Все статусы</option>
+                <option value="запланировано">Запланировано</option>
+                <option value="проведено">Проведено</option>
+                <option value="отменено">Отменено</option>
+                <option value="перенесено">Перенесено</option>
+            </select>
+            <button class="btn btn-secondary" onclick="loadLessons()" title="Обновить">🔄</button>
+        </div>
+        <div id="lessons-list">
+            <p>Загрузка…</p>
+        </div>
+    </div>
+    <!-- Пользователи -->
+    <div id="users-tab" class="tab-content">
+        <div class="section-header">
+            <h2>👥 Пользователи</h2>
+            <div id="btn-add-users" style="display:none; gap: 8px;">
+                <button class="btn btn-primary" onclick="showCreateTeacherForm()">👨‍🏫 Преподаватель</button>
+                <button class="btn btn-primary" onclick="showCreateStudentForm()">👤 Ученик</button>
+            </div>
+        </div>
+        <div id="create-teacher-form" class="form-container" style="display:none;">
+            <h3>👨‍🏫 Добавить преподавателя</h3>
+            <form onsubmit="createTeacher(event)">
+                <div class="form-group">
+                    <label for="teacher-name">ФИО</label>
+                    <input type="text" id="teacher-name" placeholder="Иванов Иван Иванович" required>
+                </div>
+                <div class="form-group">
+                    <label for="teacher-email">E-mail</label>
+                    <input type="email" id="teacher-email" placeholder="teacher@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="teacher-phone">Телефон (необязательно)</label>
+                    <input type="text" id="teacher-phone" placeholder="+7 (999) 123-45-67">
+                </div>
+                <div class="form-group">
+                    <label for="teacher-specialization">Специализация (необязательно)</label>
+                    <input type="text" id="teacher-specialization" placeholder="General English, IELTS">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">✅ Создать</button>
+                    <button type="button" class="btn btn-secondary" onclick="hideCreateTeacherForm()">Отмена</button>
+                </div>
+            </form>
+        </div>
+        <div id="create-student-form" class="form-container" style="display:none;">
+            <h3>👤 Добавить ученика</h3>
+            <form onsubmit="createStudent(event)">
+                <div class="form-group">
+                    <label for="student-name">ФИО</label>
+                    <input type="text" id="student-name" placeholder="Петров Петр Петрович" required>
+                </div>
+                <div class="form-group">
+                    <label for="student-email">E-mail</label>
+                    <input type="email" id="student-email" placeholder="student@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="student-phone">Телефон (необязательно)</label>
+                    <input type="text" id="student-phone" placeholder="+7 (999) 123-45-67">
+                </div>
+                <div class="form-group">
+                    <label for="student-level">Уровень английского</label>
+                    <select id="student-level">
+                        <option value="">— Уровень —</option>
+                        <option value="A1">A1 - Начальный</option>
+                        <option value="A2">A2 - Элементарный</option>
+                        <option value="B1">B1 - Средний</option>
+                        <option value="B2">B2 - Выше среднего</option>
+                        <option value="C1">C1 - Продвинутый</option>
+                        <option value="C2">C2 - Владение</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">✅ Создать</button>
+                    <button type="button" class="btn btn-secondary" onclick="hideCreateStudentForm()">Отмена</button>
+                </div>
+            </form>
+        </div>
+        <div class="users-grid">
+            <div>
+                <h3>Преподаватели</h3>
+                <div id="teachers-list" class="table-container">
+                    <p>Загрузка…</p>
+                </div>
+            </div>
+            <div>
+                <h3>Ученики</h3>
+                <div id="students-list" class="table-container">
+                    <p>Загрузка…</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Оплаты -->
+    <div id="payments-tab" class="tab-content">
+        <div class="section-header">
+            <h2> 💸 Оплаты</h2>
+            <button class="btn btn-primary" onclick="showCreatePaymentForm()" id="btn-add-payment" style="display:none;">+ Оплата</button>
+        </div>
+        <div id="create-payment-form" class="form-container" style="display: none;">
+            <h3>Оплата</h3>
+            <form onsubmit="createPayment(event)">
+                <div class="form-group">
+                    <input type="number" id="payment-lesson-id" placeholder="ID занятия" required>
+                </div>
+                <div class="form-group">
+                    <input type="number" step="0.01" id="payment-amount" placeholder="Сумма" required>
+                </div>
+                <div class="form-group">
+                    <select id="payment-method" required>
+                        <option value="">— Способ оплаты —</option>
+                        <option value="карта">Карта</option>
+                        <option value="перевод">Перевод</option>
+                        <option value="наличные">Наличные</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <input type="datetime-local" id="payment-date" required>
+                </div>
+                <div class="form-group">
+                    <select id="payment-status" required>
+                        <option value="ожидается">ожидается</option>
+                        <option value="оплачено">оплачено</option>
+                        <option value="отменено">отменено</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Создать</button>
+                    <button type="button" class="btn btn-secondary" onclick="hideCreatePaymentForm()">Отмена</button>
+                </div>
+            </form>
+        </div>
+        <div id="payments-list">
+            <p>Загрузка…</p>
+        </div>
+    </div>
+    <div id="message" class="message"></div>
+</div>
+<script src="js/auth.js?v=3"></script>
+<script src="js/api.js?v=3"></script>
+    <script src="js/helpers.js?v=6"></script>
+    <script src="js/lessons.js?v=10"></script>
+<script src="js/users.js?v=3"></script>
+<script src="js/payments.js?v=3"></script>
+    <script src="js/main.js?v=8"></script>
+</body>
+</html>
